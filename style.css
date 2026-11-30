@@ -78,6 +78,20 @@ nav ul li a.active {
     border-bottom: 3px solid #E67E22;
 }
 
+/* Center the login icon vertically inside the navigation bar */
+nav ul li.nav-login a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 12px 16px;
+}
+
+.nav-login-img {
+    height: 22px;
+    width: auto;
+    display: block;
+}
 
 /* Main Content Area */
 main {
