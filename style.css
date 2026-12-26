@@ -1,8 +1,12 @@
-/* style.css - Maritime Logistics Management System */
+/* 1. Prevent padding and borders from breaking element widths */
 * {
     box-sizing: border-box;
-    margin: 0;
-    padding: 0;
+}
+
+/* 2. Stop gallery images and logos from overflowing their containers */
+img {
+    max-width: 100%;
+    height: auto;
 }
 
 body {
@@ -14,6 +18,8 @@ body {
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+    min-width: 1200px; /* Prevents the page from squishing narrower than 1200px */
+    overflow-x: auto;
 }
 
 /* Header & Logo Area */
@@ -56,10 +62,15 @@ nav {
     padding: 0 5%;
 }
 
-nav ul {
-    list-style: none;
+/* 3. Allow navigation links and dashboard metric cards to wrap onto new lines */
+nav ul, .dashboard-cards {
     display: flex;
     flex-wrap: wrap;
+    gap: 12px;
+}
+
+nav ul {
+    list-style: none;
     justify-content: flex-end;
 }
 
@@ -376,12 +387,14 @@ td .btn {
 }
 
 /* Tables */
+/* 4. Keep wide data tables (Cargo, Users, Shipments) from stretching the whole page */
 .table-container {
+    width: 100%;
     background-color: #FFFFFF;
     padding: 20px;
     border-radius: 6px;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
-    overflow-x: auto;
+    overflow-x: auto; /* Adds a scrollbar inside the table instead of breaking the layout */
     margin-bottom: 25px;
 }
 
