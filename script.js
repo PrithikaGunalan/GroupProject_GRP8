@@ -1,7 +1,7 @@
 
 /* ==========================================
    MARITIME LOGISTICS MANAGEMENT SYSTEM
-   Main JavaScript
+   MAIN JAVASCRIPT
    ========================================== */
 
 const SESSION_KEY = "mlmsSession";
@@ -17,7 +17,7 @@ function getData(key, fallback) {
         const value = localStorage.getItem(key);
         return value ? JSON.parse(value) : fallback;
     } catch (error) {
-        console.error("Storage reading error:", error);
+        console.error(error);
         return fallback;
     }
 }
@@ -35,7 +35,7 @@ function getSession() {
 }
 
 
-/* ---------- INITIAL DEMO DATA ---------- */
+/* ---------- INITIAL DATA ---------- */
 
 function initializeData() {
 
@@ -119,45 +119,17 @@ function initializeData() {
 }
 
 
-/* ---------- SAFE TABLE HELPERS ---------- */
-
-function addCell(row, value) {
-    const cell = row.insertCell();
-    cell.textContent = value ?? "";
-    return cell;
-}
-
-function addButton(cell, label, className, callback) {
-    const button = document.createElement("button");
-
-    button.type = "button";
-    button.textContent = label;
-    button.className = className;
-
-    button.addEventListener("click", callback);
-
-    cell.appendChild(button);
-}
-
-
 /* ---------- LOGIN ---------- */
 
 function handleLogin(event) {
+
     event.preventDefault();
 
-    const usernameInput = document.getElementById("username");
-    const passwordInput = document.getElementById("password");
-    const roleInput = document.getElementById("role");
+    const username = document.getElementById("username").value.trim().toLowerCase();
+    const password = document.getElementById("password").value;
+    const role = document.getElementById("role").value;
+
     const message = document.getElementById("loginMessage");
-
-    if (!usernameInput || !passwordInput || !roleInput || !message) {
-        console.error("Login form elements are missing.");
-        return;
-    }
-
-    const username = usernameInput.value.trim().toLowerCase();
-    const password = passwordInput.value;
-    const role = roleInput.value;
 
     const accounts = {
         admin: {
@@ -178,38 +150,29 @@ function handleLogin(event) {
 
     const account = accounts[username];
 
-    if (
-        !account ||
-        account.password !== password ||
-        account.role !== role
-    ) {
-        message.textContent =
-            "Invalid username, password or user role.";
+    if (!account || account.password !== password || account.role !== role) {
 
+        message.textContent = "Invalid username, password or user role.";
         message.classList.remove("hidden");
+
         return;
     }
 
-    // Save user session
-    sessionStorage.setItem(
-        SESSION_KEY,
-        JSON.stringify({
-            username: username,
-            role: role
-        })
-    );
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+        username: username,
+        role: role
+    }));
 
-    message.textContent = "Login successful! Redirecting...";
+    message.textContent = "Login successful!";
     message.classList.remove("hidden");
 
-    // Redirect based on user role
-    if (role === "Admin") {
-        window.location.href = "admin.html";
-    } else if (role === "Staff") {
-        window.location.href = "cargo.html";
-    } else if (role === "Client") {
-        window.location.href = "tracking.html";
-    }
+    const pages = {
+        Admin: "admin.html",
+        Staff: "cargo.html",
+        Client: "tracking.html"
+    };
+
+    window.location.href = pages[role];
 }
 
 
@@ -227,30 +190,12 @@ function logout() {
 }
 
 
-/* ---------- SESSION AND ROLE CONTROL ---------- */
+/* ---------- ACCESS CONTROL ---------- */
 
 function checkAccess() {
 
-    const page =
-        window.location.pathname.split("/").pop() || "index.html";
-
+    const page = window.location.pathname.split("/").pop();
     const session = getSession();
-
-    // Login page access
-    if (page === "login.html") {
-
-        if (session) {
-            if (session.role === "Admin") {
-                window.location.replace("admin.html");
-            } else if (session.role === "Staff") {
-                window.location.replace("cargo.html");
-            } else if (session.role === "Client") {
-                window.location.replace("tracking.html");
-            }
-        }
-
-        return;
-    }
 
     const protectedPages = [
         "admin.html",
@@ -258,40 +203,40 @@ function checkAccess() {
         "schedule.html"
     ];
 
-    // Check whether user is logged in
+    if (page === "login.html") {
+
+        if (session) {
+            const pages = {
+                Admin: "admin.html",
+                Staff: "cargo.html",
+                Client: "tracking.html"
+            };
+
+            if (pages[session.role]) {
+                window.location.replace(pages[session.role]);
+            }
+        }
+
+        return;
+    }
+
     if (protectedPages.includes(page) && !session) {
         window.location.replace("login.html");
         return;
     }
 
-    // Admin page protection
     if (page === "admin.html" && session?.role !== "Admin") {
-
-        alert("Access denied. Administrator access is required.");
-
-        window.location.replace("tracking.html");
+        alert("Administrator access required.");
+        window.location.replace("login.html");
         return;
     }
 
-    // Cargo page protection
     if (
-        page === "cargo.html" &&
+        ["cargo.html", "schedule.html"].includes(page) &&
         !["Admin", "Staff"].includes(session?.role)
     ) {
         alert("Access denied.");
-
-        window.location.replace("tracking.html");
-        return;
-    }
-
-    // Schedule page protection
-    if (
-        page === "schedule.html" &&
-        !["Admin", "Staff"].includes(session?.role)
-    ) {
-        alert("Access denied.");
-
-        window.location.replace("tracking.html");
+        window.location.replace("login.html");
         return;
     }
 
@@ -301,7 +246,7 @@ function checkAccess() {
 }
 
 
-/* ---------- NAVIGATION LOGOUT BUTTON ---------- */
+/* ---------- LOGOUT NAVIGATION ---------- */
 
 function addLogoutButton(session) {
 
@@ -323,15 +268,7 @@ function addLogoutButton(session) {
     const link = document.createElement("a");
 
     link.href = "#";
-    link.textContent = "Logout";
-    link.title = "Logout from your account";
-
-    const roleText = document.createElement("span");
-
-    roleText.textContent = " (" + session.role + ")";
-    roleText.className = "nav-role";
-
-    link.appendChild(roleText);
+    link.textContent = "Logout (" + session.role + ")";
 
     link.addEventListener("click", function(event) {
         event.preventDefault();
@@ -341,33 +278,20 @@ function addLogoutButton(session) {
     item.appendChild(link);
     navList.appendChild(item);
 
-    // Client restrictions
     if (session.role === "Client") {
 
-        const adminLink =
-            navList.querySelector('a[href="admin.html"]');
+        const adminLink = navList.querySelector('a[href="admin.html"]');
+        const cargoLink = navList.querySelector('a[href="cargo.html"]');
 
-        const cargoLink =
-            navList.querySelector('a[href="cargo.html"]');
-
-        if (adminLink) {
-            adminLink.parentElement.remove();
-        }
-
-        if (cargoLink) {
-            cargoLink.parentElement.remove();
-        }
+        if (adminLink) adminLink.parentElement.remove();
+        if (cargoLink) cargoLink.parentElement.remove();
     }
 
-    // Staff restrictions
     if (session.role === "Staff") {
 
-        const adminLink =
-            navList.querySelector('a[href="admin.html"]');
+        const adminLink = navList.querySelector('a[href="admin.html"]');
 
-        if (adminLink) {
-            adminLink.parentElement.remove();
-        }
+        if (adminLink) adminLink.parentElement.remove();
     }
 }
 
@@ -376,18 +300,15 @@ function addLogoutButton(session) {
 
 let editingCargoId = null;
 
-
 function renderCargo() {
 
     const tbody = document.getElementById("cargoTableBody");
 
     if (!tbody) return;
 
-    const cargos = getData(CARGO_KEY, []);
-
     tbody.replaceChildren();
 
-    cargos.forEach(cargo => {
+    getData(CARGO_KEY, []).forEach(cargo => {
 
         const row = tbody.insertRow();
 
@@ -399,29 +320,16 @@ function renderCargo() {
 
         const actions = row.insertCell();
 
-        addButton(
-            actions,
-            "View",
-            "btn btn-secondary btn-small",
-            () => viewCargo(cargo.id)
-        );
+        addButton(actions, "View", "btn btn-secondary btn-small",
+            () => viewCargo(cargo.id));
 
-        addButton(
-            actions,
-            "Edit",
-            "btn btn-small",
-            () => editCargo(cargo.id)
-        );
+        addButton(actions, "Edit", "btn btn-small",
+            () => editCargo(cargo.id));
 
-        addButton(
-            actions,
-            "Delete",
-            "btn btn-danger",
-            () => deleteCargo(cargo.id)
-        );
+        addButton(actions, "Delete", "btn btn-danger",
+            () => deleteCargo(cargo.id));
     });
 }
-
 
 function saveCargo(event) {
 
@@ -433,14 +341,9 @@ function saveCargo(event) {
     const origin = document.getElementById("originPort").value.trim();
     const dest = document.getElementById("destPort").value.trim();
 
-    if (
-        !id ||
-        !name ||
-        !origin ||
-        !dest ||
-        !Number.isFinite(Number(weight)) ||
-        Number(weight) <= 0
-    ) {
+    if (!id || !name || !origin || !dest ||
+        !Number.isFinite(Number(weight)) || Number(weight) <= 0) {
+
         alert("Please enter valid cargo information.");
         return;
     }
@@ -457,25 +360,13 @@ function saveCargo(event) {
         return;
     }
 
-    const record = {
-        id,
-        name,
-        weight,
-        origin,
-        dest
-    };
+    const record = { id, name, weight, origin, dest };
 
     if (editingCargoId) {
 
-        const index = cargos.findIndex(
-            cargo => cargo.id === editingCargoId
-        );
+        const index = cargos.findIndex(c => c.id === editingCargoId);
 
-        if (index === -1) {
-            alert("Cargo record not found.");
-            editingCargoId = null;
-            return;
-        }
+        if (index === -1) return;
 
         cargos[index] = record;
 
@@ -489,18 +380,33 @@ function saveCargo(event) {
     editingCargoId = null;
 
     document.getElementById("cargoForm").reset();
-
-    document.getElementById("cargoSubmitBtn").textContent =
-        "Add Cargo";
+    document.getElementById("cargoSubmitBtn").textContent = "Add Cargo";
 
     renderCargo();
 }
 
+function addCell(row, value) {
+    const cell = row.insertCell();
+    cell.textContent = value ?? "";
+    return cell;
+}
+
+function addButton(cell, label, className, callback) {
+
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.textContent = label;
+    button.className = className;
+
+    button.addEventListener("click", callback);
+
+    cell.appendChild(button);
+}
 
 function viewCargo(id) {
 
-    const cargo = getData(CARGO_KEY, [])
-        .find(item => item.id === id);
+    const cargo = getData(CARGO_KEY, []).find(c => c.id === id);
 
     if (!cargo) return;
 
@@ -513,17 +419,13 @@ function viewCargo(id) {
     document.getElementById("cargoModal").classList.remove("hidden");
 }
 
-
 function closeCargoModal() {
-
     document.getElementById("cargoModal")?.classList.add("hidden");
 }
 
-
 function editCargo(id) {
 
-    const cargo = getData(CARGO_KEY, [])
-        .find(item => item.id === id);
+    const cargo = getData(CARGO_KEY, []).find(c => c.id === id);
 
     if (!cargo) return;
 
@@ -535,27 +437,20 @@ function editCargo(id) {
     document.getElementById("originPort").value = cargo.origin;
     document.getElementById("destPort").value = cargo.dest;
 
-    document.getElementById("cargoSubmitBtn").textContent =
-        "Update Cargo";
+    document.getElementById("cargoSubmitBtn").textContent = "Update Cargo";
 
     document.getElementById("cargoForm").scrollIntoView({
         behavior: "smooth"
     });
 }
 
-
 function deleteCargo(id) {
 
-    if (!confirm("Are you sure you want to delete this cargo record?")) {
-        return;
-    }
+    if (!confirm("Are you sure you want to delete this cargo record?")) return;
 
     const cargos = getData(CARGO_KEY, []);
 
-    saveData(
-        CARGO_KEY,
-        cargos.filter(cargo => cargo.id !== id)
-    );
+    saveData(CARGO_KEY, cargos.filter(c => c.id !== id));
 
     if (editingCargoId === id) {
 
@@ -565,24 +460,18 @@ function deleteCargo(id) {
 
         const button = document.getElementById("cargoSubmitBtn");
 
-        if (button) {
-            button.textContent = "Add Cargo";
-        }
+        if (button) button.textContent = "Add Cargo";
     }
 
     renderCargo();
 }
 
-
 function deleteRow(button) {
 
-    if (!confirm("Are you sure you want to delete this record?")) {
-        return;
-    }
+    if (!confirm("Are you sure you want to delete this record?")) return;
 
     button.closest("tr")?.remove();
 }
-
 
 function filterTable(inputId, tableBodyId) {
 
@@ -594,11 +483,8 @@ function filterTable(inputId, tableBodyId) {
     const query = input.value.toLowerCase();
 
     Array.from(tbody.rows).forEach(row => {
-
         row.style.display =
-            row.textContent.toLowerCase().includes(query)
-                ? ""
-                : "none";
+            row.textContent.toLowerCase().includes(query) ? "" : "none";
     });
 }
 
@@ -607,17 +493,11 @@ function filterTable(inputId, tableBodyId) {
 
 function statusClass(status) {
 
-    if (status === "Delivered") {
-        return "badge-delivered";
-    }
-
-    if (status === "Arrived at Port") {
-        return "badge-arrived";
-    }
+    if (status === "Delivered") return "badge-delivered";
+    if (status === "Arrived at Port") return "badge-arrived";
 
     return "badge-transit";
 }
-
 
 function renderShipmentResult(code, data) {
 
@@ -628,7 +508,6 @@ function renderShipmentResult(code, data) {
     result.replaceChildren();
 
     const heading = document.createElement("h3");
-
     heading.textContent = "Tracking ID: " + code;
 
     result.appendChild(heading);
@@ -643,7 +522,6 @@ function renderShipmentResult(code, data) {
     details.forEach(([label, value]) => {
 
         const p = document.createElement("p");
-
         const strong = document.createElement("strong");
 
         strong.textContent = label;
@@ -652,25 +530,19 @@ function renderShipmentResult(code, data) {
 
             const badge = document.createElement("span");
 
-            badge.className =
-                "badge " + statusClass(data.status);
-
+            badge.className = "badge " + statusClass(data.status);
             badge.textContent = value;
 
             p.append(strong, badge);
 
         } else {
 
-            p.append(
-                strong,
-                document.createTextNode(value ?? "")
-            );
+            p.append(strong, document.createTextNode(value ?? ""));
         }
 
         result.appendChild(p);
     });
 }
-
 
 function trackShipment(event) {
 
@@ -687,7 +559,6 @@ function trackShipment(event) {
         .find(item => item.id.toUpperCase() === code);
 
     result.replaceChildren();
-
     result.classList.remove("hidden");
 
     if (!shipment) {
@@ -713,13 +584,11 @@ function submitInquiry(event) {
     event.preventDefault();
 
     const name = document.getElementById("fullName").value.trim();
-
     const response = document.getElementById("contactResponse");
 
     response.textContent =
         "Thank you, " + name +
-        ". Your inquiry form demonstration has been completed. " +
-        "No email has been sent.";
+        ". Your inquiry form demonstration has been completed. No email has been sent.";
 
     response.classList.remove("hidden");
 
@@ -748,64 +617,41 @@ function renderUsers() {
 
         const actions = row.insertCell();
 
-        addButton(
-            actions,
-            "Remove",
-            "btn btn-danger",
-            () => deleteAdminUser(user.id)
-        );
+        addButton(actions, "Remove", "btn btn-danger",
+            () => deleteAdminUser(user.id));
     });
 }
-
 
 function addAdminUser(event) {
 
     event.preventDefault();
 
     const id = document.getElementById("newUserId").value.trim();
-
     const name = document.getElementById("newUserName").value.trim();
-
     const role = document.getElementById("newUserRole").value;
-
     const dept = document.getElementById("newUserDept").value.trim();
 
     const users = getData(USERS_KEY, []);
 
     if (!id || !name || !dept) {
-
         alert("Please complete all user fields.");
-
         return;
     }
 
-    if (
-        users.some(user =>
-            user.id.toLowerCase() === id.toLowerCase()
-        )
-    ) {
-
+    if (users.some(user => user.id.toLowerCase() === id.toLowerCase())) {
         alert("This User ID already exists.");
-
         return;
     }
 
-    users.push({
-        id,
-        name,
-        role,
-        dept
-    });
+    users.push({ id, name, role, dept });
 
     saveData(USERS_KEY, users);
 
     document.getElementById("adminUserForm").reset();
 
     renderUsers();
-
     updateMetrics();
 }
-
 
 function deleteAdminUser(id) {
 
@@ -813,13 +659,9 @@ function deleteAdminUser(id) {
 
     const users = getData(USERS_KEY, []);
 
-    saveData(
-        USERS_KEY,
-        users.filter(user => user.id !== id)
-    );
+    saveData(USERS_KEY, users.filter(user => user.id !== id));
 
     renderUsers();
-
     updateMetrics();
 }
 
@@ -843,27 +685,19 @@ function renderAdminShipments() {
         addCell(row, shipment.dest);
 
         const statusCell = row.insertCell();
-
         const badge = document.createElement("span");
 
-        badge.className =
-            "badge " + statusClass(shipment.status);
-
+        badge.className = "badge " + statusClass(shipment.status);
         badge.textContent = shipment.status;
 
         statusCell.appendChild(badge);
 
         const actions = row.insertCell();
 
-        addButton(
-            actions,
-            "Delete",
-            "btn btn-danger",
-            () => deleteAdminShipment(shipment.id)
-        );
+        addButton(actions, "Delete", "btn btn-danger",
+            () => deleteAdminShipment(shipment.id));
     });
 }
-
 
 function addAdminShipment(event) {
 
@@ -883,20 +717,12 @@ function addAdminShipment(event) {
     const shipments = getData(SHIPMENTS_KEY, []);
 
     if (!id || !vessel || !dest) {
-
         alert("Please complete all shipment fields.");
-
         return;
     }
 
-    if (
-        shipments.some(shipment =>
-            shipment.id.toUpperCase() === id
-        )
-    ) {
-
+    if (shipments.some(s => s.id.toUpperCase() === id)) {
         alert("This Tracking ID already exists.");
-
         return;
     }
 
@@ -914,14 +740,10 @@ function addAdminShipment(event) {
     document.getElementById("adminShipmentForm").reset();
 
     renderAdminShipments();
-
     updateMetrics();
 
-    alert(
-        "Shipment added successfully. It is now available for tracking."
-    );
+    alert("Shipment added successfully. It is now available for tracking.");
 }
-
 
 function deleteAdminShipment(id) {
 
@@ -929,13 +751,9 @@ function deleteAdminShipment(id) {
 
     const shipments = getData(SHIPMENTS_KEY, []);
 
-    saveData(
-        SHIPMENTS_KEY,
-        shipments.filter(shipment => shipment.id !== id)
-    );
+    saveData(SHIPMENTS_KEY, shipments.filter(s => s.id !== id));
 
     renderAdminShipments();
-
     updateMetrics();
 }
 
@@ -948,16 +766,10 @@ function updateMetrics() {
 
     if (metrics.length >= 4) {
 
-        metrics[0].textContent =
-            getData(CARGO_KEY, []).length;
-
+        metrics[0].textContent = getData(CARGO_KEY, []).length;
         metrics[1].textContent = "24";
-
-        metrics[2].textContent =
-            getData(SHIPMENTS_KEY, []).length;
-
-        metrics[3].textContent =
-            getData(USERS_KEY, []).length;
+        metrics[2].textContent = getData(SHIPMENTS_KEY, []).length;
+        metrics[3].textContent = getData(USERS_KEY, []).length;
     }
 }
 
@@ -966,35 +778,28 @@ function updateMetrics() {
 
 document.addEventListener("DOMContentLoaded", function() {
 
-    // Initialize demo data
     initializeData();
 
-    // Connect login form
     const loginForm = document.getElementById("loginForm");
 
     if (loginForm) {
         loginForm.addEventListener("submit", handleLogin);
     }
 
-    // Check page access
     checkAccess();
 
-    // Render cargo table
     if (document.getElementById("cargoTableBody")) {
         renderCargo();
     }
 
-    // Render admin users
     if (document.getElementById("adminUserTableBody")) {
         renderUsers();
     }
 
-    // Render admin shipments
     if (document.getElementById("adminShipmentTableBody")) {
         renderAdminShipments();
     }
 
-    // Update dashboard metrics
     updateMetrics();
 
 });
